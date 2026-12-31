@@ -21,7 +21,7 @@ echo "▶ 업로드: $SRC → $ID@$HOST:$STAGE"
 rsync -az --delete -e "${SSH[*]}" \
   --exclude '.venv' --exclude '__pycache__' --exclude '*.db' --exclude '*.bak' \
   --exclude '.env' --exclude '.env.*' --exclude 'deploy.env' --exclude 'deploy.env.*' --exclude 'deploy.sh' \
-  --exclude '.git' --exclude '.gitignore' --exclude 'README.md' \
+  --exclude '.git' --exclude 'server' --exclude '.gitignore' --exclude 'README.md' \
   --exclude archive --exclude reports --exclude research_notes --exclude '.DS_Store' \
   "$SRC/" "$ID@$HOST:$STAGE/"
 

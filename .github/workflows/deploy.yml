@@ -39,7 +39,7 @@ jobs:
           HOST: ${{ secrets.DEPLOY_HOST }}
         run: |
           rsync -az --delete -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
-            --exclude '.git' --exclude '.github' --exclude '.env' --exclude '.env.*' \
+            --exclude '.git' --exclude '.github' --exclude 'server' --exclude '.env' --exclude '.env.*' \
             --exclude 'deploy.env*' --exclude 'deploy.sh' --exclude 'README.md' --exclude '.gitignore' \
             --exclude '__pycache__' --exclude '*.db' \
             ./ "deploy@${HOST}:stage/"

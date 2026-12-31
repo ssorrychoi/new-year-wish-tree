@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# CI 배포용: /home/deploy/stage 에 올라온 코드를 /opt/wishapp 에 반영하고 재시작한다.
+# deploy 사용자가 sudo 로 실행한다. 헬스체크에 실패하면 직전 버전으로 되돌린다.
+set -euo pipefail
+STAGE=/home/deploy/stage; APP=/opt/wishapp; PREV=/opt/wishapp.prev; SERVICE=wishapp
+[ -f "$STAGE/app.py" ] || { echo "stage 가 비어 있어요" >&2; exit 1; }
+
+mkdir -p "$PREV"
+rsync -a --delete --exclude .venv --exclude __pycache__ "$APP/" "$PREV/"   # 되돌리기용 백업
+
+NEED_PIP=0
+cmp -s "$STAGE/requirements.txt" "$APP/requirements.txt" || NEED_PIP=1
+rsync -a --delete --exclude .venv --exclude __pycache__ "$STAGE/" "$APP/"
+if [ "$NEED_PIP" = 1 ]; then
+  echo "requirements 변경 → pip install"
+  "$APP/.venv/bin/pip" install -q -r "$APP/requirements.txt" gunicorn
+fi
+chown -R www-data:www-data "$APP"
+systemctl restart "$SERVICE"
+
+code=000
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/stats || true)
+  [ "$code" = 200 ] && break
+  sleep 1
+done
+if [ "$code" != 200 ]; then
+  echo "헬스체크 실패(HTTP $code) → 이전 버전으로 되돌립니다" >&2
+  journalctl -u "$SERVICE" -n 20 --no-pager >&2 || true
+  rsync -a --delete --exclude .venv --exclude __pycache__ "$PREV/" "$APP/"
+  chown -R www-data:www-data "$APP"
+  systemctl reset-failed "$SERVICE" || true   # 연속 실패로 걸린 재시작 횟수 제한을 풀고
+  systemctl restart "$SERVICE"
+  exit 1
+fi
+echo "배포 완료 (서비스: $(systemctl is-active "$SERVICE"))"

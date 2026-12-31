@@ -27,13 +27,35 @@ app.py          Flask 앱 (API, SQL 로그 헤더)
 schema.sql      MySQL 스키마 (wishes, replies)
 deokdam.py      덕담 목록          fortune.py   운세 생성
 openapi.py      Swagger 명세       static/      프론트 (HTML/JS/CSS)
-deploy.sh       서버 재배포 스크립트
+deploy.sh       내 PC 에서 직접 재배포하는 스크립트
+server/         서버에 설치하는 배포 스크립트 (CI 가 sudo 로 실행)
+.github/        GitHub Actions 워크플로
 ```
 
 ## 배포
 ```bash
 cp deploy.env.example deploy.env   # 서버 접속 정보를 채우세요 (git 에서 제외돼요)
 ./deploy.sh                         # 업로드 → 서비스 재시작 → 헬스체크
+```
+
+## 자동 배포 (GitHub Actions)
+`main` 에 push 하면 `.github/workflows/deploy.yml` 이 서버에 자동 배포해요.
+문법 검사 → 배포 전용 계정(`deploy`)으로 업로드 → `wishapp-deploy` 실행 → 외부 헬스체크.
+헬스체크에 실패하면 직전 버전으로 자동 롤백해요.
+
+- 서버 쪽 스크립트: `server/wishapp-deploy` (서버의 `/usr/local/bin/` 에 설치돼요)
+- `deploy` 계정은 이 스크립트 **하나만** sudo 로 실행할 수 있어요. sudo 비밀번호는 GitHub 에 넣지 않아요.
+- GitHub Secrets: `DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`
+
+새 서버에 처음 설정할 때:
+```bash
+ssh-keygen -t ed25519 -N "" -f ci_key                 # 배포 전용 키 (개인키는 GitHub Secrets 에만 둬요)
+scp -r server ci_key.pub 사용자@서버:/tmp/            # 서버로 복사
+ssh 사용자@서버 'sudo bash /tmp/server/setup-ci.sh /tmp/ci_key.pub'
+# 서버가 AllowUsers 로 접속을 제한한다면 deploy 를 추가하고 sshd reload (스크립트가 안내해요)
+gh secret set DEPLOY_SSH_KEY < ci_key                 # 이후 ci_key 파일은 지우세요
+gh secret set DEPLOY_KNOWN_HOSTS < <(ssh-keyscan -t ed25519 서버IP)
+printf '%s' 서버IP | gh secret set DEPLOY_HOST
 ```
 
 ## 🔒 올리면 안 되는 것
