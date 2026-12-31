@@ -1,0 +1,19 @@
+# 비밀 정보 — 절대 올리지 않는다
+.env
+.env.*
+!.env.example
+deploy.env
+deploy.env.*
+!deploy.env.example
+*.bak
+
+# 로컬 산출물
+.venv/
+__pycache__/
+*.db
+.DS_Store
+
+# 작업 메모·옛 백업 (저장소에 넣지 않음)
+archive/
+reports/
+research_notes/

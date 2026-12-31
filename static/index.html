@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>새해 소원나무</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <div id="stars"></div>
+    <div class="sun"></div>
+  </div>
+
+  <nav class="localnav">
+    <div class="localnav-inner">
+      <a class="brand" href="#top">🐑 새해 소원나무</a>
+      <div class="links">
+        <a href="#board">소원나무</a>
+        <a class="api-link" href="/docs" target="_blank" rel="noopener" title="Swagger API 문서 열기">{ } API 문서</a>
+        <button id="fxToggle" class="fx" type="button" aria-pressed="false" title="반짝임·블러 효과 줄이기">✦ 효과</button>
+        <button id="openWrite" class="pill-btn small">소원 쓰기</button>
+      </div>
+    </div>
+  </nav>
+
+  <header id="top" class="hero">
+    <p class="eyebrow">2027 정미년 · 청년취업사관학교</p>
+    <h1>새해 <span class="grad">복</span> 많이 받으세요</h1>
+    <p id="countdown" class="countdown" aria-live="polite"></p>
+    <p class="lead">소원나무에 새해 소원을 걸고,<br>덕담을 뽑고, 올해의 운세도 한번 볼까요?</p>
+    <div class="cta-row">
+      <button id="openWrite2" class="pill-btn">🌅 소원 쓰기</button>
+      <button id="openDraw" class="pill-btn alt">🎁 덕담 뽑기</button>
+      <button id="openFortune" class="pill-btn alt">🔮 운세 뽑기</button>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div><b id="statWish">0</b><span>걸린 소원</span></div>
+    <div><b id="statBless">0</b><span>오간 복 🧧</span></div>
+    <div><b id="statDeokdam">0</b><span>뽑을 수 있는 덕담</span></div>
+  </section>
+
+  <section id="board" class="board">
+    <h2 class="section-title">새해 소원나무</h2>
+    <p class="section-sub">쪽지를 눌러 소원을 읽고, 🧧 복을 보내 응원해 주세요</p>
+    <div class="controls">
+      <div class="row">
+        <input id="search" type="search" placeholder="소원 · 닉네임 검색">
+        <select id="sort">
+          <option value="new">최신순</option>
+          <option value="hot">🧧 복 많은 순</option>
+        </select>
+      </div>
+    </div>
+    <div id="tree" class="tree" role="list" aria-label="소원나무">
+      <svg id="treeSvg" aria-hidden="true"></svg>
+      <div id="tags"></div>
+      <div id="treeEmpty" class="tree-empty" hidden>아직 걸린 소원이 없어요.<br>첫 소원의 주인공이 되어보세요 🌅</div>
+    </div>
+    <p id="treeNote" class="tree-note"></p>
+    <div class="list-toggle"><button id="toggleList" class="pill-btn alt small" type="button" aria-expanded="false">📜 소원 목록으로 보기</button></div>
+    <main id="grid" class="grid" hidden></main>
+  </section>
+
+  <footer>
+    <p><a class="foot-link" href="/docs" target="_blank" rel="noopener">API 문서 (Swagger) ›</a></p>
+    <p>소원은 나무에 걸려요. 비밀번호를 정한 소원만 직접 삭제할 수 있고, 운세는 재미로만 봐주세요.</p>
+  </footer>
+
+  <!-- 소원 쓰기 -->
+  <dialog id="writeDlg">
+    <form id="writeForm" autocomplete="off">
+      <header><h2>소원 걸기 🌅</h2><button type="button" class="x" data-close aria-label="닫기">✕</button></header>
+      <label>새해 소원<textarea id="wMessage" maxlength="140" rows="4" required placeholder="올해 이루고 싶은 소원을 한 줄로 적어주세요."></textarea></label>
+      <div class="count"><span id="count">0 / 140</span></div>
+      <div class="two">
+        <label>닉네임<input id="wNick" maxlength="12" placeholder="비우면 익명"></label>
+        <label>소속 (선택)<input id="wAffil" maxlength="16" placeholder="예: 3기 백엔드"></label>
+      </div>
+      <label>쪽지 색<div id="wColors" class="colors"></div></label>
+      <label>비밀번호 (선택)<input id="wPin" type="password" maxlength="20" placeholder="정하면 나중에 삭제할 수 있어요"></label>
+      <button class="pill-btn block" type="submit">소원 걸기 🌅</button>
+    </form>
+  </dialog>
+
+  <!-- 상세 -->
+  <dialog id="detailDlg"><div id="detail"></div></dialog>
+
+  <!-- 덕담 뽑기 -->
+  <dialog id="drawDlg">
+    <div class="draw">
+      <header><h2>🎁 덕담 뽑기</h2><button type="button" class="x" data-close aria-label="닫기">✕</button></header>
+      <div id="drawStage" class="draw-stage"></div>
+      <div class="draw-actions">
+        <button id="drawAgain" class="pill-btn alt">한 번 더 뽑기</button>
+        <button id="drawCopy" class="pill-btn" disabled>📋 덕담 복사</button>
+        <button id="drawWrite" class="pill-btn alt">나도 소원 쓰기</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 운세 뽑기 -->
+  <dialog id="fortuneDlg">
+    <div class="fortune">
+      <header><h2>🔮 2027 신년 운세</h2><button type="button" class="x" data-close aria-label="닫기">✕</button></header>
+      <form id="fortuneForm" class="fortune-form" autocomplete="off">
+        <div class="two">
+          <label>이름·닉네임<input id="fName" maxlength="12" placeholder="비우면 익명"></label>
+          <label>태어난 해 (선택)<input id="fBirth" type="number" min="1940" max="2027" placeholder="예: 1998"></label>
+        </div>
+        <button class="pill-btn block" type="submit">제비 뽑기 🥢</button>
+        <p class="hint">같은 이름·생년·날짜에는 같은 운세가 나와요. 내일 다시 뽑으면 새 운세가 나와요.</p>
+      </form>
+      <div id="fortuneStage" class="fortune-stage" hidden></div>
+    </div>
+  </dialog>
+
+  <!-- 실행된 SQL -->
+  <aside id="sqlPanel" class="sqlpanel" aria-label="실행된 SQL">
+    <header>
+      <h2>실행된 SQL</h2>
+      <div class="sql-head-btns">
+        <button id="sqlClear" type="button" class="sql-link">비우기</button>
+        <button id="sqlFold" type="button" class="sql-link" aria-expanded="true">접기</button>
+      </div>
+    </header>
+    <p class="sql-help">화면에서 소원을 걸고, 복을 보내고, 검색할 때마다 서버(PostgreSQL)가 실행한 SQL이 아래에 쌓여요. 최신 요청이 맨 위예요.</p>
+    <div id="sqlList" class="sql-list"></div>
+  </aside>
+  <button id="sqlOpen" class="sql-open" type="button" hidden>{ } 실행된 SQL <b id="sqlCount">0</b></button>
+
+  <div id="toast"></div>
+  <canvas id="confetti"></canvas>
+  <script src="/static/app.js"></script>
+</body>
+</html>
