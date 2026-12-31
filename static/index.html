@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>새해 소원나무</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -52,11 +55,13 @@
           <option value="new">최신순</option>
           <option value="hot">🧧 복 많은 순</option>
         </select>
+        <button id="openWrite3" class="pill-btn small cta-inline" type="button">🌅 소원 걸기</button>
       </div>
     </div>
     <div id="tree" class="tree" role="list" aria-label="소원나무">
       <svg id="treeSvg" aria-hidden="true"></svg>
       <div id="tags"></div>
+      <div id="petals" aria-hidden="true"></div>
       <div id="treeEmpty" class="tree-empty" hidden>아직 걸린 소원이 없어요.<br>첫 소원의 주인공이 되어보세요 🌅</div>
     </div>
     <p id="treeNote" class="tree-note"></p>
@@ -73,6 +78,9 @@
   <dialog id="writeDlg">
     <form id="writeForm" autocomplete="off">
       <header><h2>소원 걸기 🌅</h2><button type="button" class="x" data-close aria-label="닫기">✕</button></header>
+      <div class="tag-preview" aria-hidden="true">
+        <span id="pvTag" class="tag red static"><span class="band"></span><span class="t-msg" id="pvMsg"></span><span class="t-by" id="pvBy"></span></span>
+      </div>
       <label>새해 소원<textarea id="wMessage" maxlength="140" rows="4" required placeholder="올해 이루고 싶은 소원을 한 줄로 적어주세요."></textarea></label>
       <div class="count"><span id="count">0 / 140</span></div>
       <div class="two">
@@ -126,7 +134,7 @@
         <button id="sqlFold" type="button" class="sql-link" aria-expanded="true">접기</button>
       </div>
     </header>
-    <p class="sql-help">화면에서 소원을 걸고, 복을 보내고, 검색할 때마다 서버(PostgreSQL)가 실행한 SQL이 아래에 쌓여요. 최신 요청이 맨 위예요.</p>
+    <p class="sql-help">화면에서 소원을 걸고, 복을 보내고, 검색할 때마다 서버(MySQL)가 실행한 SQL이 아래에 쌓여요. 최신 요청이 맨 위예요.</p>
     <div id="sqlList" class="sql-list"></div>
   </aside>
   <button id="sqlOpen" class="sql-open" type="button" hidden>{ } 실행된 SQL <b id="sqlCount">0</b></button>

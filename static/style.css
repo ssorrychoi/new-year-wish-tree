@@ -362,3 +362,77 @@ html[data-reduce] .tag, html[data-reduce] .tree .spark { animation: none; }
 }
 body.sql-folded .sqlpanel { display: none; }
 html[data-reduce] .sql-group.new { animation: none; }
+
+/* ================= 디자인 다듬기 ================= */
+/* 첫 화면에 나무가 보이도록 히어로·통계를 콤팩트하게 */
+.hero { padding: 44px 22px 14px; }
+.eyebrow { font-size: 16px; margin-bottom: 6px; }
+h1 { font-size: clamp(34px, 6.2vw, 62px); }
+.countdown { margin-top: 14px; font-size: 16px; padding: 4px 16px; }
+.lead { font-size: clamp(16px, 2.2vw, 20px); margin: 14px 0 20px; }
+.cta-row .pill-btn { padding: 10px 20px; font-size: 16px; }
+.stats { margin-top: 18px; max-width: 620px; gap: 10px; }
+.stats div { border-radius: 18px; padding: 10px 8px; }
+.stats b { font-size: clamp(22px, 4vw, 32px); }
+.stats span { margin-top: 4px; font-size: 12px; }
+.board { padding-top: 40px; }
+.section-title { font-size: clamp(26px, 4vw, 38px); margin-bottom: 10px; }
+.section-sub { margin: 0 0 18px; }
+.controls { margin-bottom: 8px; }
+.cta-inline { white-space: nowrap; }
+.tree { margin-top: clamp(64px, 9.5vw, 104px); }  /* 잎이 그림 영역 위로 삐져나오는 만큼 비움 */
+
+/* 쪽지: 한지 질감 + 손글씨체 */
+.tag {
+  font-family: "Gaegu", "Pretendard", "Apple SD Gothic Neo", sans-serif; font-weight: 700; line-height: 1.25; letter-spacing: 0;
+  background-image:
+    radial-gradient(rgba(120,80,40,.09) .8px, transparent 1.3px),
+    linear-gradient(100deg, rgba(255,255,255,.35), rgba(255,255,255,0) 40%, rgba(120,80,40,.06)),
+    linear-gradient(180deg, var(--paper), color-mix(in srgb, var(--paper) 82%, #fff));
+  background-size: 5px 5px, auto, auto;
+  border-radius: 2px 2px 7px 7px;
+}
+.tag .band { height: .5em; margin-bottom: .5em; }
+.tag .t-msg { padding: 0 .65em; font-size: 1.05em; color: #3a1a0a; }
+.tag .t-by { padding: .35em .65em 0; font-size: .92em; font-weight: 400; color: rgba(58,26,10,.65); }
+.tag .t-by::before { content: "— "; }
+.tag .t-bless { font-family: "Pretendard", "Apple SD Gothic Neo", sans-serif; font-weight: 700; font-size: .78em; }
+/* 아래쪽 술(장식) */
+.tag { padding-bottom: .9em; }
+.tag > .t-msg::after { content: none; }
+
+/* 흩날리는 꽃잎 */
+#petals { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+.petal {
+  position: absolute; top: -4%; left: var(--x); width: calc(1.1cqw * var(--s)); height: calc(.7cqw * var(--s)); min-width: 7px; min-height: 5px;
+  border-radius: 80% 0 80% 0; background: linear-gradient(135deg, #ffd2dc, #ff9db4); opacity: 0;
+  animation: petal var(--d) linear var(--dl) infinite;
+}
+@keyframes petal {
+  0%   { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  10%  { opacity: .9; }
+  50%  { transform: translate(5cqw, 50cqw) rotate(200deg); }
+  90%  { opacity: .8; }
+  100% { opacity: 0; transform: translate(-3cqw, 100cqw) rotate(420deg); }
+}
+html[data-reduce] .petal, html[data-reduce] #petals { display: none; }
+@media (prefers-reduced-motion: reduce) { #petals { display: none; } }
+
+/* 소원 쓰기: 실시간 쪽지 미리보기 */
+.tag-preview { display: grid; place-items: center; padding: 30px 0 14px; margin: -4px 0 0; border-radius: 20px;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(63,168,118,.28), rgba(20,80,60,.12) 60%, transparent); }
+.tag.static {
+  position: relative; left: auto; top: auto; display: block; width: 190px; font-size: 18px; cursor: default; --len: 26px;
+  margin-top: 26px; transform: none; transform-origin: 50% -26px; animation: swing 4.5s ease-in-out infinite alternate; --amp: 2.2deg;
+}
+.tag.static:hover { scale: 1; box-shadow: 0 .6em 1.2em rgba(8,4,30,.45), inset 0 0 0 1px rgba(255,255,255,.5); }
+.tag.static .t-msg.ph { opacity: .5; font-weight: 400; }
+html[data-reduce] .tag.static { animation: none; }
+
+/* 좁은 화면 */
+@media (max-width: 734px) {
+  .hero { padding-top: 28px; }
+  .stats { max-width: none; }
+  .tree { margin-top: 44px; }
+  .cta-inline { flex: 1 1 100%; }
+}

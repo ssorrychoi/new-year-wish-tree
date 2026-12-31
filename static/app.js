@@ -195,7 +195,7 @@ function renderWritePickers() {
       const b = el("button", `swatch ${c}${state.writeColor === c ? " on" : ""}`);
       b.type = "button";
       b.setAttribute("aria-label", `${c} 쪽지`);
-      b.onclick = () => { state.writeColor = c; renderWritePickers(); };
+      b.onclick = () => { state.writeColor = c; renderWritePickers(); if ($("pvTag")) updatePreview(); };
       return b;
     })
   );
@@ -256,8 +256,8 @@ function renderCard(w, i) {
 /* ---------- 소원나무 ---------- */
 // 넓은 화면은 가로로 넓은 나무, 좁은 화면(모바일)은 세로로 긴 나무
 const TREES = {
-  wide:   { W: 1000, H: 900,  CX: 500, CY: 300, RX: 440, RY: 270, cap: 24, tw: "9.2cqw", fs: "1.08cqw", len: 1.4 },
-  narrow: { W: 1000, H: 1300, CX: 500, CY: 520, RX: 440, RY: 440, cap: 8,  tw: "24cqw",  fs: "3.1cqw",  len: 3.4 },
+  wide:   { W: 1000, H: 900,  CX: 500, CY: 300, RX: 440, RY: 270, cap: 16, tw: "10.4cqw", fs: "1.55cqw", len: 1.4, bw: 112, bh: 112 },
+  narrow: { W: 1000, H: 1150, CX: 500, CY: 470, RX: 480, RY: 400, cap: 6,  tw: "23cqw",   fs: "3.7cqw",  len: 3.2, bw: 250, bh: 280 },
 };
 let treeKey = "";
 
@@ -266,52 +266,115 @@ function seeded(seed) { let s = seed; return () => ((s = (s * 16807) % 214748364
 function buildTreeSvg(c) {
   const { W, H, CX, CY, RX, RY } = c;
   const rnd = seeded(20270101);
-  const out = [];
-  out.push(`<defs>
-    <radialGradient id="glow" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#ffd36a" stop-opacity=".30"/><stop offset="1" stop-color="#ffd36a" stop-opacity="0"/></radialGradient>
-    <linearGradient id="bark" x1="0" x2="1"><stop offset="0" stop-color="#3a2216"/><stop offset=".5" stop-color="#6b4228"/><stop offset="1" stop-color="#3a2216"/></linearGradient>
-    <radialGradient id="leaf1" cx="40%" cy="35%"><stop offset="0" stop-color="#3f9a6d"/><stop offset="1" stop-color="#1b5a49"/></radialGradient>
-    <radialGradient id="leaf2" cx="40%" cy="35%"><stop offset="0" stop-color="#2f8660"/><stop offset="1" stop-color="#144637"/></radialGradient>
-    <radialGradient id="ground" cx="50%" cy="30%"><stop offset="0" stop-color="#4a2a3e"/><stop offset="1" stop-color="#1c0f2e"/></radialGradient>
+  const o = [];
+  const n1 = (v) => v.toFixed(1);
+  o.push(`<defs>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".36"/><stop offset=".6" stop-color="#ff9a6a" stop-opacity=".12"/><stop offset="1" stop-color="#ff9a6a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="bark" x1="0" x2="1"><stop offset="0" stop-color="#2a180f"/><stop offset=".38" stop-color="#6b4229"/><stop offset=".56" stop-color="#8d5c3b"/><stop offset="1" stop-color="#2a180f"/></linearGradient>
+    <radialGradient id="lf0" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#1f6b55"/><stop offset="1" stop-color="#0c2d2a"/></radialGradient>
+    <radialGradient id="lf1" cx="38%" cy="28%" r="75%"><stop offset="0" stop-color="#34936a"/><stop offset="1" stop-color="#14503f"/></radialGradient>
+    <radialGradient id="lf2" cx="36%" cy="26%" r="70%"><stop offset="0" stop-color="#6fc08a"/><stop offset=".6" stop-color="#2f8f68"/><stop offset="1" stop-color="#1b6a50"/></radialGradient>
+    <radialGradient id="mound" cx="50%" cy="20%" r="80%"><stop offset="0" stop-color="#5d3548"/><stop offset="1" stop-color="#1b0f2c"/></radialGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbbccb"/><stop offset="1" stop-color="#6a5d77"/></linearGradient>
   </defs>`);
-  out.push(`<ellipse cx="${CX}" cy="${CY}" rx="${RX * 1.25}" ry="${RY * 1.4}" fill="url(#glow)"/>`);
-  out.push(`<ellipse cx="${CX}" cy="${H - 22}" rx="${W * 0.46}" ry="46" fill="url(#ground)"/>`);
-  // 줄기
-  const top = CY + RY * 0.7;
-  out.push(`<path d="M${CX - 64},${H - 30} C${CX - 52},${H - 190} ${CX - 34},${top + 160} ${CX - 24},${top}
-    L${CX + 24},${top} C${CX + 34},${top + 160} ${CX + 52},${H - 190} ${CX + 64},${H - 30} Z" fill="url(#bark)"/>`);
+  o.push(`<ellipse cx="${CX}" cy="${CY}" rx="${RX * 1.3}" ry="${RY * 1.45}" fill="url(#halo)"/>`);
+
+  // 땅 · 풀 · 돌탑
+  const base = H - 34, top = CY + RY * 0.55;
+  o.push(`<ellipse cx="${CX}" cy="${H - 24}" rx="${W * 0.47}" ry="52" fill="url(#mound)"/>`);
+  for (let i = 0; i < 38; i++) {
+    const x = CX + (rnd() - 0.5) * W * 0.86, y = H - 30 + (rnd() - 0.5) * 30, h = 12 + rnd() * 20;
+    o.push(`<path d="M${n1(x)},${n1(y)} q-4,${n1(-h * 0.5)} -6,${n1(-h)} M${n1(x)},${n1(y)} q0,${n1(-h * 0.5)} 1,${n1(-h * 1.1)} M${n1(x)},${n1(y)} q4,${n1(-h * 0.5)} 7,${n1(-h * 0.9)}" stroke="#3f8a5a" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".85"/>`);
+  }
+  const sx = CX - W * 0.21;
+  [[0, 44, 36, 15], [3, 62, 27, 12], [-1, 76, 18, 9]].forEach(([dx, dy, rx, ry]) =>
+    o.push(`<ellipse cx="${n1(sx + dx)}" cy="${H - dy}" rx="${rx}" ry="${ry}" fill="url(#stone)"/>`));
+
+  // 줄기 · 뿌리 · 껍질 결
+  o.push(`<path d="M${CX - 150},${base + 10} Q${CX - 100},${base - 4} ${CX - 60},${base - 24} L${CX + 60},${base - 24} Q${CX + 100},${base - 4} ${CX + 150},${base + 10} Q${CX + 90},${base + 16} ${CX + 70},${base + 6} L${CX - 70},${base + 6} Q${CX - 90},${base + 16} ${CX - 150},${base + 10} Z" fill="url(#bark)"/>`);
+  o.push(`<path d="M${CX - 74},${base} C${CX - 58},${base - 70} ${CX - 40},${base - 170} ${CX - 30},${top + 120} L${CX - 26},${top} L${CX + 26},${top} L${CX + 30},${top + 120} C${CX + 40},${base - 170} ${CX + 58},${base - 70} ${CX + 74},${base} Z" fill="url(#bark)"/>`);
+  for (let i = 0; i < 8; i++) {
+    const x = CX - 46 + i * 13 + (rnd() - 0.5) * 6, sw = (rnd() - 0.5) * 12;
+    o.push(`<path d="M${n1(x)},${base - 16} C${n1(x + sw)},${n1(base - (base - top) * 0.35)} ${n1(x - sw)},${n1(top + (base - top) * 0.45)} ${n1(CX + (x - CX) * 0.45)},${top + 30}" stroke="rgba(20,10,6,.38)" stroke-width="2" fill="none" stroke-linecap="round"/>`);
+  }
+  o.push(`<path d="M${CX + 8},${base - 30} C${CX + 4},${base - 150} ${CX + 12},${top + 200} ${CX + 10},${top + 20}" stroke="rgba(255,205,150,.16)" stroke-width="7" fill="none" stroke-linecap="round"/>`);
+
+  // 금줄(새끼줄)과 오방색 종이술 — 당산나무처럼
+  const ry0 = top + (base - top) * 0.36, hw = 27 + ((ry0 - top) / (base - top)) * 47, dip = 24;
+  o.push(`<path d="M${n1(CX - hw)},${n1(ry0)} Q${CX},${n1(ry0 + dip * 2)} ${n1(CX + hw)},${n1(ry0)}" stroke="#e6c67e" stroke-width="8" stroke-dasharray="10 3" stroke-linecap="round" fill="none"/>`);
+  o.push(`<path d="M${n1(CX - hw)},${n1(ry0 + 4)} Q${CX},${n1(ry0 + dip * 2 + 4)} ${n1(CX + hw)},${n1(ry0 + 4)}" stroke="#a6823f" stroke-width="2.5" fill="none" opacity=".8"/>`);
+  ["#f5efe0", "#d6283a", "#2f6fe0", "#ffd36a", "#1f9a6a", "#f5efe0"].forEach((col, i) => {
+    const t = (i + 0.5) / 6, x = CX - hw + t * 2 * hw, y = ry0 + 2 * t * (1 - t) * dip * 2 * 0.5 * 2 - 2, h = 24 + rnd() * 14;
+    o.push(`<rect x="${n1(x - 3.5)}" y="${n1(y + 4)}" width="7" height="${n1(h)}" rx="3" fill="${col}" stroke="rgba(0,0,0,.25)" stroke-width=".8" transform="rotate(${n1((rnd() - 0.5) * 10)} ${n1(x)} ${n1(y + 4)})"/>`);
+  });
+
   // 가지
   const br = (x1, y1, cx, cy, x2, y2, w) =>
-    out.push(`<path d="M${x1},${y1} Q${cx},${cy} ${x2},${y2}" stroke="url(#bark)" stroke-width="${w}" stroke-linecap="round" fill="none"/>`);
-  br(CX, top + 10, CX - RX * 0.25, CY + RY * 0.35, CX - RX * 0.62, CY + RY * 0.05, 22);
-  br(CX, top + 10, CX + RX * 0.25, CY + RY * 0.35, CX + RX * 0.62, CY + RY * 0.0, 22);
-  br(CX, top + 10, CX + 8, CY + RY * 0.1, CX - 10, CY - RY * 0.45, 18);
-  // 잎 뭉치
-  const blobs = [];
-  for (let i = 0; i < 26; i++) {
-    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.92;
-    blobs.push({ x: CX + Math.cos(a) * RX * r, y: CY + Math.sin(a) * RY * r, r: (RX * 0.2) + rnd() * RX * 0.12, f: i % 2 ? "leaf1" : "leaf2" });
-  }
-  blobs.sort((a, b) => a.y - b.y).forEach((b) => out.push(`<circle cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="${b.r.toFixed(1)}" fill="url(#${b.f})"/>`));
-  // 꽃잎·불빛
+    o.push(`<path d="M${n1(x1)},${n1(y1)} Q${n1(cx)},${n1(cy)} ${n1(x2)},${n1(y2)}" stroke="url(#bark)" stroke-width="${w}" stroke-linecap="round" fill="none"/>`);
+  br(CX, top + 14, CX - RX * 0.22, CY + RY * 0.35, CX - RX * 0.66, CY + RY * 0.0, 24);
+  br(CX, top + 14, CX + RX * 0.22, CY + RY * 0.35, CX + RX * 0.66, CY - RY * 0.04, 24);
+  br(CX, top + 14, CX + 10, CY + RY * 0.05, CX - 14, CY - RY * 0.55, 20);
+  br(CX - RX * 0.3, CY + RY * 0.25, CX - RX * 0.5, CY + RY * 0.1, CX - RX * 0.82, CY + RY * 0.28, 12);
+  br(CX + RX * 0.3, CY + RY * 0.22, CX + RX * 0.55, CY + RY * 0.1, CX + RX * 0.84, CY + RY * 0.24, 12);
+
+  // 잎: 뒤(어둡게) → 가운데 → 앞(밝게, 해 뜨는 쪽 위에서 빛이 오게)
+  const blob = (x, y, r, fill, op = 1) => o.push(`<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="url(#${fill})" opacity="${op}"/>`);
+  const layer = (count, rMin, rMax, rad0, rad1, fill, dx = 0, dy = 0, op = 1, ring = false) => {
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+      const a = ring ? (i / count) * Math.PI * 2 + (rnd() - 0.5) * 0.35 : rnd() * Math.PI * 2;
+      const q = rad0 + rnd() * (rad1 - rad0);
+      arr.push([CX + dx + Math.cos(a) * RX * q, CY + dy + Math.sin(a) * RY * q, RX * (rMin + rnd() * (rMax - rMin))]);
+    }
+    arr.sort((p, q) => p[1] - q[1]).forEach(([x, y, r]) => blob(x, y, r, fill, op));
+  };
+  layer(16, 0.2, 0.3, 0.72, 0.98, "lf0", 0, 0, 1, true);
+  layer(18, 0.17, 0.27, 0.2, 0.88, "lf1");
+
+  // 반짝이는 꽃잎·불빛
   const dots = ["#ffd36a", "#ffb7c5", "#fff3c0", "#ff8aa5"];
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 64; i++) {
     const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 1.02;
-    out.push(`<circle class="spark" style="animation-delay:${(rnd() * 4).toFixed(2)}s" cx="${(CX + Math.cos(a) * RX * r).toFixed(1)}" cy="${(CY + Math.sin(a) * RY * r).toFixed(1)}" r="${(2.2 + rnd() * 3).toFixed(1)}" fill="${dots[i % 4]}"/>`);
+    o.push(`<circle class="spark" style="animation-delay:${(rnd() * 4).toFixed(2)}s" cx="${n1(CX + Math.cos(a) * RX * r)}" cy="${n1(CY + Math.sin(a) * RY * r)}" r="${(2.2 + rnd() * 3.2).toFixed(1)}" fill="${dots[i % 4]}"/>`);
   }
-  return out.join("");
+  // 땅에 떨어진 꽃잎
+  for (let i = 0; i < 14; i++) {
+    o.push(`<ellipse cx="${n1(CX + (rnd() - 0.5) * W * 0.7)}" cy="${n1(H - 28 + (rnd() - 0.5) * 22)}" rx="6" ry="3" fill="${dots[1 + (i % 3)]}" opacity=".85" transform="rotate(${n1(rnd() * 180)} ${n1(CX)} ${H - 28})"/>`);
+  }
+  return o.join("");
 }
 
-// k번째 쪽지의 걸리는 자리(황금각 나선 + 섞기) — 같은 순서면 항상 같은 자리
+// 쪽지 자리: 황금각 나선으로 고르게 뿌린 뒤, 서로 겹치는 쪽지를 밀어내 겹침을 줄인다(항상 같은 결과)
+function layoutSlots(c) {
+  const n = c.cap;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const r = Math.sqrt((i + 0.5) / n) * 0.9, th = i * 2.39996;
+    pts.push({ x: c.CX + Math.cos(th) * c.RX * r, y: c.CY - c.RY * 0.18 + Math.sin(th) * c.RY * r * 0.92 });
+  }
+  const cx = c.CX, cy = c.CY - c.RY * 0.18;
+  for (let it = 0; it < 80; it++) {
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const dx = pts[j].x - pts[i].x, dy = pts[j].y - pts[i].y;
+      const ox = c.bw - Math.abs(dx), oy = c.bh - Math.abs(dy);
+      if (ox > 0 && oy > 0) {
+        if (ox < oy) { const m = (ox / 2 + 0.5) * (dx >= 0 ? 1 : -1); pts[i].x -= m; pts[j].x += m; }
+        else { const m = (oy / 2 + 0.5) * (dy >= 0 ? 1 : -1); pts[i].y -= m; pts[j].y += m; }
+      }
+    }
+    for (const p of pts) { // 나무 안쪽(타원)에 머물게
+      const nx = (p.x - cx) / (c.RX * 0.88), ny = (p.y - cy) / (c.RY * 0.95), d = nx * nx + ny * ny;
+      if (d > 1) { const k = 1 / Math.sqrt(d); p.x = cx + (p.x - cx) * k; p.y = cy + (p.y - cy) * k; }
+    }
+  }
+  return pts.map((p) => ({ x: (p.x / c.W) * 100, y: (p.y / c.H) * 100 }));
+}
+
 function anchorOf(k, c) {
   const n = c.cap;
+  c._slots = c._slots || layoutSlots(c);
   const mul = [7, 11, 13, 17, 19, 23].find((m) => n % m !== 0);
-  const i = (k * mul) % n;
-  const r = Math.sqrt((i + 0.5) / n) * 0.9, th = i * 2.39996;
-  return {
-    x: ((c.CX + Math.cos(th) * c.RX * r) / c.W) * 100,
-    y: ((c.CY - c.RY * 0.18 + Math.sin(th) * c.RY * r * 0.92) / c.H) * 100,
-  };
+  return c._slots[(k * mul) % n];
 }
 
 function snip(s, n) { return s.length > n ? s.slice(0, n - 1) + "…" : s; }
@@ -345,6 +408,19 @@ function renderTree() {
     tree.style.setProperty("--ar", `${c.W} / ${c.H}`);
     tree.style.setProperty("--tw", c.tw);
     tree.style.setProperty("--fs", c.fs);
+  }
+  if (!$("petals").childElementCount) {
+    const pe = [];
+    for (let i = 0; i < 14; i++) {
+      const el_ = document.createElement("i");
+      el_.className = "petal";
+      el_.style.setProperty("--x", `${(i * 7.3 + (i % 3) * 3) % 100}%`);
+      el_.style.setProperty("--d", `${9 + ((i * 5) % 8)}s`);
+      el_.style.setProperty("--dl", `${-((i * 1.7) % 12)}s`);
+      el_.style.setProperty("--s", `${0.8 + ((i * 3) % 5) * 0.18}`);
+      pe.push(el_);
+    }
+    $("petals").replaceChildren(...pe);
   }
   // 나무에는 cap개까지만 — 정렬 기준 상위 cap개를, 오래된 순서로 걸어 새 소원이 생겨도 자리가 안 바뀌게
   const shown = wishes.slice(0, c.cap).sort((a, b) => a.id - b.id);
@@ -445,12 +521,21 @@ async function openDetail(id) {
 }
 
 /* ---------- 소원 쓰기 ---------- */
+function updatePreview() {
+  const msg = $("wMessage").value.trim();
+  $("pvMsg").textContent = msg ? snip(msg, 46) : "소원을 적으면 이렇게 쪽지로 걸려요";
+  $("pvMsg").classList.toggle("ph", !msg);
+  $("pvBy").textContent = $("wNick").value.trim() || "익명";
+  $("pvTag").className = `tag ${state.writeColor} static`;
+}
 function openWrite() {
   renderWritePickers();
+  updatePreview();
   $("writeDlg").showModal();
 }
-$("openWrite").onclick = $("openWrite2").onclick = () => openWrite();
-$("wMessage").addEventListener("input", () => { $("count").textContent = `${$("wMessage").value.length} / 140`; });
+$("openWrite").onclick = $("openWrite2").onclick = $("openWrite3").onclick = () => openWrite();
+$("wMessage").addEventListener("input", () => { $("count").textContent = `${$("wMessage").value.length} / 140`; updatePreview(); });
+$("wNick").addEventListener("input", updatePreview);
 document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => b.closest("dialog").close()));
 document.querySelectorAll("dialog").forEach((d) =>
   d.addEventListener("click", (e) => { if (e.target === d) d.close(); })
@@ -469,6 +554,7 @@ $("writeForm").onsubmit = async (e) => {
     try { localStorage.setItem("nick", $("wNick").value); } catch (err) {}
     $("writeForm").reset();
     $("count").textContent = "0 / 140";
+    updatePreview();
     $("writeDlg").close();
     state.q = ""; state.sort = "new"; state.fresh = created.id;
     if (!$("grid").hidden) $("toggleList").click();
