@@ -1,0 +1,61 @@
+name: Deploy
+
+# main 에 push 하면 서버에 자동 배포한다. (fork 의 PR 은 Secrets 를 받지 못하므로 PR 에서는 돌리지 않는다)
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md', '.gitignore', '*.example']
+  workflow_dispatch:
+
+# 배포가 겹치지 않게 한 줄로 세운다 (진행 중인 배포는 끊지 않는다)
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 문법 검사
+        run: python3 -m compileall -q app.py deokdam.py fortune.py openapi.py
+
+      - name: SSH 준비
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: 코드 업로드
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            --exclude '.git' --exclude '.github' --exclude '.env' --exclude '.env.*' \
+            --exclude 'deploy.env*' --exclude 'deploy.sh' --exclude 'README.md' --exclude '.gitignore' \
+            --exclude '__pycache__' --exclude '*.db' \
+            ./ "deploy@${HOST}:stage/"
+
+      - name: 서버에 반영 (헬스체크 실패 시 자동 롤백)
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "deploy@${HOST}" 'sudo /usr/local/bin/wishapp-deploy'
+
+      - name: 외부 확인
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "https://${HOST}/api/stats" || true)
+            [ "$code" = 200 ] && echo "✓ 배포 완료" && exit 0
+            sleep 3
+          done
+          echo "✗ 외부 응답 HTTP $code" >&2; exit 1
